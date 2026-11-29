@@ -26,7 +26,7 @@ body {
   font-size: 15px;
   line-height: 1.5;
   min-height: 100vh;
-  padding-bottom: calc(var(--bar-h) + 24px);
+  padding-bottom: calc(var(--bar-h) + 24px + env(safe-area-inset-bottom));
   -webkit-font-smoothing: antialiased;
 }
 a { color: var(--accent-2); text-decoration: none; }
@@ -186,14 +186,16 @@ body:has(.playerbar) .logo-disc { animation: spin 3s linear infinite; }
 
 /* ---------- player ---------- */
 .playerbar {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: var(--bar-h);
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px;
-  padding: 0 clamp(12px, 3vw, 28px);
-  background: rgba(27, 24, 28, 0.94); backdrop-filter: blur(14px);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  min-height: var(--bar-h);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px 16px;
+  padding: 0 clamp(12px, 3vw, 28px) env(safe-area-inset-bottom);
+  background: rgba(27, 24, 28, 0.96); backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
 }
 .pb-track { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.pb-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--bg-3); flex: none; }
+.pb-thumb-btn { background: none; border: 0; padding: 0; cursor: pointer; flex: none; border-radius: 6px; }
+.pb-thumb { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--bg-3); display: block; }
 .pb-meta { min-width: 0; }
 .pb-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb-sub { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -202,29 +204,57 @@ body:has(.playerbar) .logo-disc { animation: spin 3s linear infinite; }
 .pb-controls { display: flex; align-items: center; gap: 6px; }
 .icon-btn {
   background: none; border: 0; cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
-  display: grid; place-items: center; color: var(--ink-2); font-size: 15px;
+  display: grid; place-items: center; color: var(--ink-2); font-size: 15px; flex: none;
 }
 .icon-btn:hover:not(:disabled) { color: var(--ink); background: var(--bg-3); }
 .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .icon-btn.play { width: 46px; height: 46px; background: var(--ink); color: var(--bg); font-size: 14px; }
 .icon-btn.play:hover { background: #fff; color: var(--bg); }
+.icon-btn.wake { opacity: 0.55; }
+.icon-btn.wake.is-on { color: var(--accent-2); opacity: 1; }
 .pb-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .pb-count { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--bg); }
+.seg-btn {
+  background: none; border: 0; cursor: pointer; border-radius: 999px; padding: 4px 10px;
+  font-size: 12px; color: var(--ink-3); display: inline-flex; gap: 5px; align-items: center;
+}
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.is-on { background: var(--bg-3); color: var(--ink); }
+.seg-cycle { display: none; }
+@media (max-width: 1100px) { .seg-label { display: none; } }
+
 @media (max-width: 760px) {
-  .playerbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .pb-right .chip, .pb-count { display: none; }
-  .pb-right { position: absolute; top: -34px; right: 8px; }
+  :root { --bar-h: 112px; }
+  .playerbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "track controls" "tools tools";
+    padding-top: 8px; padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+  .pb-track { grid-area: track; }
+  .pb-controls { grid-area: controls; }
+  .pb-right { grid-area: tools; justify-content: space-between; gap: 4px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .hide-mobile { display: none; }
+  .seg-label { display: inline; }
+  .pb-count { order: -1; }
 }
 
+/* ---------- media dock: video / mini / audio-only ---------- */
 .media-dock {
-  position: fixed; right: clamp(12px, 3vw, 28px); bottom: calc(var(--bar-h) + 12px); z-index: 39;
+  position: fixed; right: clamp(12px, 3vw, 28px); bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom)); z-index: 39;
   border-radius: 12px; overflow: hidden; background: #000;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--line);
-  transition: width .2s, height .2s;
+  transition: width .2s, height .2s, opacity .2s;
 }
-.media-dock.is-open { width: min(400px, calc(100vw - 24px)); height: calc(min(400px, calc(100vw - 24px)) * 0.5625); }
+.media-dock.is-video { width: min(400px, calc(100vw - 24px)); height: calc(min(400px, calc(100vw - 24px)) * 0.5625); }
 .media-dock.is-mini { width: 200px; height: 200px; }
 .media-dock.is-mini:has(.media-unsupported) { height: 140px; }
+/* Audio only: the player keeps running, tucked behind the bar out of sight. */
+.media-dock.is-audio {
+  width: 200px; height: 200px; bottom: 0; right: 0; z-index: 38;
+  opacity: 0; pointer-events: none; box-shadow: none;
+}
 .media-frame, .media-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 .media-audio { display: grid; place-items: center; background: var(--bg-3); padding: 12px; }
 .media-audio audio { width: 100%; }

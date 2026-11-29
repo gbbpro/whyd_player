@@ -133,10 +133,12 @@ function YouTube({ track, playing, onEnded, onError, onPlayingChange }: Props) {
 function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const widget = useRef<any>(null);
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   const cb = useRef({ onEnded, onError, onPlayingChange });
   cb.current = { onEnded, onError, onPlayingChange };
   const url = trackUrl(track.eId)!;
-  const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&visual=true&show_comments=false`;
+  const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&visual=true&show_comments=false&show_teaser=false&show_artwork=true`;
 
   useEffect(() => {
     let alive = true;
@@ -149,6 +151,9 @@ function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props
       w.bind(E.PLAY, () => cb.current.onPlayingChange(true));
       w.bind(E.PAUSE, () => cb.current.onPlayingChange(false));
       w.bind(E.ERROR, () => cb.current.onError());
+      w.bind(E.READY, () => {
+        if (playingRef.current) w.play();
+      });
     });
     return () => {
       alive = false;

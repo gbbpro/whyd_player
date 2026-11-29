@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { PlayerProvider } from "@/components/PlayerContext";
@@ -8,7 +8,20 @@ import UserSearch from "@/components/UserSearch";
 export const metadata: Metadata = {
   title: "Whyd Radio — play Openwhyd",
   description:
-    "A listening room for Openwhyd: hot tracks by genre, anyone's posts and playlists, continuous playback and exports.",
+    "A listening room for Openwhyd: hot tracks, artist search, anyone's posts and playlists, continuous playback and exports.",
+  applicationName: "Whyd Radio",
+  appleWebApp: { capable: true, title: "Whyd Radio", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [{ url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#121013",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
