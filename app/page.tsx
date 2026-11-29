@@ -26,8 +26,8 @@ export default async function Home() {
           are spinning right now.
         </h1>
         <p className="lede">
-          Hot tracks from the Openwhyd community, by genre. Look up anyone&apos;s posts and playlists, play
-          them back to back, and export them.
+          The Openwhyd community&apos;s hot list. Search any artist or track, dig into people&apos;s playlists,
+          play them back to back, and export them.
         </p>
         <p className="muted small">
           Try{" "}
@@ -36,7 +36,7 @@ export default async function Home() {
               @{h}
             </Link>
           ))}{" "}
-          or type a username up top.
+          or search for an artist up top.
         </p>
       </section>
 

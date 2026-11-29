@@ -194,3 +194,27 @@ export function splitName(name: string): { artist?: string; title: string } {
 export function userBase(handleOrId: string): string {
   return /^[a-f0-9]{24}$/i.test(handleOrId) ? `/u/${handleOrId}` : `/${handleOrId}`;
 }
+
+export type SearchPlaylist = Playlist & { href: string; uId?: string };
+
+/** Openwhyd full-text search (posts + playlists). Works without a session. */
+export async function search(q: string): Promise<{ tracks: Track[]; playlists: SearchPlaylist[] }> {
+  const d = await whydFetch("/search", { q }, 600);
+  const r = d?.results ?? {};
+  const tracks = toTracks(r.posts ?? []).tracks;
+  const playlists: SearchPlaylist[] = (Array.isArray(r.playlists) ? r.playlists : [])
+    .map((p: any) => {
+      const [uId, n] = Array.isArray(p.idParts) ? p.idParts : String(p.id ?? "").split("_");
+      if (!uId || !n) return null;
+      return {
+        id: String(n),
+        uId,
+        name: p.name ?? "Playlist",
+        nbTracks: p.nbTracks ?? 0,
+        img: absImg(p.img),
+        href: `/u/${uId}/playlist/${n}`,
+      };
+    })
+    .filter(Boolean) as SearchPlaylist[];
+  return { tracks, playlists };
+}
