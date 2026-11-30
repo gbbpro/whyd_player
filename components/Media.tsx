@@ -2,7 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
-import { sourceOf, trackUrl, SOURCE_LABEL, type Track } from "@/lib/whyd";
+import { soundcloudUrls, sourceOf, trackUrl, SOURCE_LABEL, type Track } from "@/lib/whyd";
 
 declare global {
   interface Window {
@@ -137,27 +137,59 @@ function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props
   playingRef.current = playing;
   const cb = useRef({ onEnded, onError, onPlayingChange });
   cb.current = { onEnded, onError, onPlayingChange };
-  const url = trackUrl(track.eId)!;
-  const src = `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&visual=true&show_comments=false&show_teaser=false&show_artwork=true`;
+
+  // Try the stable track id first, then the permalink; skip the track if neither loads.
+  const candidates = (() => {
+    const u = soundcloudUrls(track.eId);
+    return [u.api, u.permalink].filter((x): x is string => !!x);
+  })();
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => setAttempt(0), [track.id]);
+  const url = candidates[attempt];
+  const src = url
+    ? `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true&visual=true&show_comments=false&show_teaser=false&show_artwork=true`
+    : "";
 
   useEffect(() => {
+    if (!src) {
+      cb.current.onError();
+      return;
+    }
     let alive = true;
+    let ready = false;
+    const fail = () => {
+      if (!alive) return;
+      alive = false;
+      if (attempt + 1 < candidates.length) setAttempt(attempt + 1);
+      else cb.current.onError();
+    };
+    // If the widget never becomes ready, the URL was rejected.
+    const timer = setTimeout(() => !ready && fail(), 12000);
+
     loadScript("https://w.soundcloud.com/player/api.js").then(() => {
       if (!alive || !frame.current || !window.SC) return;
       const w = window.SC.Widget(frame.current);
       widget.current = w;
       const E = window.SC.Widget.Events;
-      w.bind(E.FINISH, () => cb.current.onEnded());
-      w.bind(E.PLAY, () => cb.current.onPlayingChange(true));
-      w.bind(E.PAUSE, () => cb.current.onPlayingChange(false));
-      w.bind(E.ERROR, () => cb.current.onError());
+      w.bind(E.FINISH, () => alive && cb.current.onEnded());
+      w.bind(E.PLAY, () => alive && cb.current.onPlayingChange(true));
+      w.bind(E.PAUSE, () => alive && cb.current.onPlayingChange(false));
+      w.bind(E.ERROR, fail);
       w.bind(E.READY, () => {
-        if (playingRef.current) w.play();
+        ready = true;
+        // A "ready" widget with no sound means SoundCloud couldn't resolve the URL.
+        w.getCurrentSound((sound: any) => {
+          if (!alive) return;
+          if (!sound) return fail();
+          if (playingRef.current) w.play();
+        });
       });
     });
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
   useEffect(() => {
@@ -167,6 +199,7 @@ function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props
     else w.pause();
   }, [playing]);
 
+  if (!src) return <div className="media-frame" />;
   return <iframe key={src} ref={frame} className="media-frame" src={src} allow="autoplay" title="SoundCloud" />;
 }
 

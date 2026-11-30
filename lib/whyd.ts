@@ -159,6 +159,27 @@ export const SOURCE_LABEL: Record<Source, string> = {
   other: "Link",
 };
 
+/**
+ * SoundCloud eIds look like "/sc/<artist>/<track>#https://api.soundcloud.com/tracks/<id>".
+ * The numeric track id survives artist/track renames; the permalink is the readable page.
+ * Some older posts store a full URL after /sc/ instead of a bare path.
+ */
+export function soundcloudUrls(eId: string): { api?: string; permalink?: string } {
+  const body = eId.replace(/^\/sc\//, "");
+  const [pathPart, hash = ""] = body.split("#");
+  const idMatch = (hash + " " + pathPart).match(/api\.soundcloud\.com\/tracks\/(\d+)/);
+  const api = idMatch ? `https://api.soundcloud.com/tracks/${idMatch[1]}` : undefined;
+  const path = pathPart
+    .replace(/^https?:\/\//, "")
+    .replace(/^(www\.|m\.)?soundcloud\.com\//, "")
+    .replace(/^\/+/, "");
+  const permalink =
+    path && !path.startsWith("api.") && !/^tracks\/\d+/.test(path)
+      ? `https://soundcloud.com/${path}`
+      : undefined;
+  return { api, permalink };
+}
+
 /** Public page URL for a track, for "open in…" links and the links export. */
 export function trackUrl(eId: string): string | undefined {
   const s = sourceOf(eId);
@@ -166,8 +187,10 @@ export function trackUrl(eId: string): string | undefined {
   switch (s) {
     case "yt":
       return `https://www.youtube.com/watch?v=${rest}`;
-    case "sc":
-      return `https://soundcloud.com/${rest}`;
+    case "sc": {
+      const u = soundcloudUrls(eId);
+      return u.permalink ?? u.api;
+    }
     case "vi":
       return `https://vimeo.com/${rest}`;
     case "dm":
