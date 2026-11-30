@@ -267,3 +267,42 @@ body:has(.playerbar) .logo-disc { animation: spin 3s linear infinite; }
   position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 10px;
   background: rgba(0, 0, 0, 0.8); color: #ff8a80; font-size: 12px;
 }
+
+/* ---------- nav & people ---------- */
+.site-nav { display: flex; gap: 18px; margin-left: auto; margin-right: 4px; font-size: 14px; }
+.site-nav a { color: var(--ink-2); }
+.site-nav a:hover { color: var(--ink); text-decoration: none; }
+@media (max-width: 560px) {
+  .site-header { flex-wrap: wrap; }
+  .site-nav { margin-left: auto; }
+  .usersearch { order: 3; width: 100%; }
+  .usersearch input { flex: 1; width: auto; }
+}
+
+.profile { align-items: flex-start; }
+.profile-loc { margin: -2px 0 8px; }
+.profile-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.profile-stats a { color: var(--ink-2); }
+.profile-stats a:hover { color: var(--ink); }
+.profile-stats b { color: var(--ink); font-weight: 700; }
+.profile-bio { max-width: 620px; color: var(--ink-2); margin: 0 0 10px; white-space: pre-line; }
+
+.people { list-style: none; margin: 0; padding: 0; }
+.person {
+  display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: 10px; color: var(--ink);
+}
+.person:hover { background: var(--bg-2); text-decoration: none; }
+.person-av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--bg-3); flex: none; border: 1px solid var(--line); }
+.person-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.person-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-sub { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person-stats { display: flex; gap: 16px; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.person-stats b { color: var(--ink); }
+.people li:nth-child(-n + 3) .rank { color: var(--accent); font-weight: 700; }
+
+.people-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 18px 12px; }
+.pg-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--ink); font-size: 13px; }
+.pg-card:hover { text-decoration: none; color: var(--accent-2); }
+.pg-card img { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; background: var(--bg-3); border: 1px solid var(--line); }
+.pg-card span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pager { gap: 10px; }

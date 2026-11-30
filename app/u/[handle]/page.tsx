@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import TrackList from "@/components/TrackList";
 import ExportMenu from "@/components/ExportMenu";
-import { getPlaylists, getUserInfo, getUserPosts, userBase, WHYD } from "@/lib/whyd";
+import { getPerson, getPlaylists, getUserInfo, getUserPosts, userBase, WHYD } from "@/lib/whyd";
+import { fmt } from "@/components/PeopleGrid";
 
 export const revalidate = 300;
 
@@ -41,6 +42,7 @@ export default async function UserPage({ params }: P) {
   // Prefer the vanity handle for links when we have one.
   const slug = info?.handle ?? handle;
   const base = userBase(slug);
+  const person = uid ? await getPerson(uid) : null;
 
   return (
     <>
@@ -52,7 +54,25 @@ export default async function UserPage({ params }: P) {
         <div>
           <p className="eyebrow">Openwhyd profile</p>
           <h1>{name}</h1>
-          <p className="muted">
+          {person?.loc && <p className="muted small profile-loc">{person.loc}</p>}
+          {person && (
+            <p className="profile-stats">
+              <Link href={`/u/${slug}/followers`}>
+                <b>{fmt(person.followers)}</b> followers
+              </Link>
+              <Link href={`/u/${slug}/following`}>
+                <b>{fmt(person.following)}</b> following
+              </Link>
+              <span>
+                <b>{fmt(person.posts)}</b> posts
+              </span>
+              <span>
+                <b>{fmt(person.likes)}</b> likes
+              </span>
+            </p>
+          )}
+          {person?.bio && <p className="profile-bio">{person.bio}</p>}
+          <p className="muted small">
             <a href={`${WHYD}${base}`} target="_blank" rel="noreferrer">
               openwhyd.org{base} ↗
             </a>

@@ -218,3 +218,120 @@ export async function search(q: string): Promise<{ tracks: Track[]; playlists: S
     .filter(Boolean) as SearchPlaylist[];
   return { tracks, playlists };
 }
+
+/* ---------- People ---------- */
+
+export type Person = {
+  id: string;
+  handle?: string;
+  name: string;
+  img: string;
+  loc?: string;
+  bio?: string;
+  followers: number;
+  following: number;
+  posts: number;
+  likes: number;
+  playlists: number;
+};
+
+export const FOUNDER_ID = "4d94501d1f78ac091dbc9b4d";
+
+export function avatarUrl(uId: string) {
+  return `${WHYD}/img/user/${uId}`;
+}
+
+export function profileHref(p: { id: string; handle?: string }) {
+  return `/u/${p.handle || p.id}`;
+}
+
+/** Public profile with counts. Only whitelisted, public-facing fields are kept. */
+export async function getPerson(uId: string): Promise<Person | null> {
+  if (!/^[a-f0-9]{24}$/i.test(uId)) return null;
+  try {
+    const url = new URL(WHYD + "/api/user");
+    url.searchParams.set("id", uId);
+    url.searchParams.set("countPosts", "true");
+    url.searchParams.set("countLikes", "true");
+    url.searchParams.set("includeSubscr", "true");
+    const res = await fetch(url, { next: { revalidate: 86400 } });
+    if (!res.ok) return null;
+    const d = await res.json();
+    if (!d || !d._id) return null;
+    return {
+      id: String(d._id),
+      handle: d.handle || undefined,
+      name: d.name || "Unnamed",
+      img: avatarUrl(String(d._id)),
+      loc: d.loc || undefined,
+      bio: typeof d.bio === "string" && d.bio.trim() ? d.bio.trim() : undefined,
+      followers: d.nbSubscribers ?? 0,
+      following: d.nbSubscriptions ?? 0,
+      posts: d.nbPosts ?? 0,
+      likes: d.nbLikes ?? 0,
+      playlists: Array.isArray(d.pl) ? d.pl.length : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type UserRef = { id: string; name: string };
+
+/** Followers ("followers") or followed users ("following") of a user. */
+export async function getFollows(
+  uId: string,
+  kind: "followers" | "following",
+  skip = 0,
+  limit = 50
+): Promise<UserRef[]> {
+  const ep = kind === "followers" ? "fetchFollowers" : "fetchFollowing";
+  try {
+    const url = new URL(`${WHYD}/api/follow/${ep}/${uId}`);
+    url.searchParams.set("skip", String(skip));
+    url.searchParams.set("limit", String(limit));
+    const res = await fetch(url, { next: { revalidate: 3600 } });
+    if (!res.ok) return [];
+    const d = await res.json();
+    return (Array.isArray(d) ? d : [])
+      .map((x: any) => ({ id: String(x.uId ?? x.tId ?? ""), name: x.uNm ?? x.tNm ?? "Unnamed" }))
+      .filter((u: UserRef) => /^[a-f0-9]{24}$/i.test(u.id));
+  } catch {
+    return [];
+  }
+}
+
+/** Run async work over items with limited concurrency (be gentle with Openwhyd). */
+export async function mapLimit<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k]);
+      }
+    })
+  );
+  return out;
+}
+
+/**
+ * Openwhyd has no user directory, so "top users" are ranked from the users we
+ * can discover: everyone posting in the hot list, plus the people the
+ * site's founder follows (a well-connected starting point).
+ */
+export async function getTopPeople(max = 60): Promise<Person[]> {
+  const ids = new Set<string>([FOUNDER_ID]);
+  try {
+    const hot = await getHot(undefined, 50);
+    hot.tracks.forEach((t) => t.uId && ids.add(t.uId));
+  } catch {}
+  const followed = await getFollows(FOUNDER_ID, "following", 0, 80);
+  followed.forEach((u) => ids.add(u.id));
+
+  const people = (await mapLimit([...ids].slice(0, 120), 6, getPerson)).filter(
+    (p): p is Person => !!p
+  );
+  return people.sort((a, b) => b.followers - a.followers).slice(0, max);
+}

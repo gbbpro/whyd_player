@@ -34,6 +34,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span className="logo-disc" aria-hidden />
               Whyd<span>Radio</span>
             </Link>
+            <nav className="site-nav">
+              <Link href="/">Hot</Link>
+              <Link href="/people">People</Link>
+            </nav>
             <UserSearch />
           </header>
           <main className="page">{children}</main>
