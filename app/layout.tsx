@@ -12,8 +12,11 @@ export const metadata: Metadata = {
   applicationName: "Whyd Radio",
   appleWebApp: { capable: true, title: "Whyd Radio", statusBarStyle: "black-translucent" },
   icons: {
-    icon: [{ url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    icon: [
+      { url: "/icons/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+      { url: "/icons/favicon-64.png?v=2", sizes: "64x64", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=2", sizes: "180x180" }],
   },
 };
 
