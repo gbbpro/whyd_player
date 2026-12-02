@@ -46,6 +46,8 @@ type Props = {
   onEnded: () => void;
   onError: () => void;
   onPlayingChange: (p: boolean) => void;
+  /** Bumped when the app comes back to the foreground, to re-apply play/pause. */
+  resumeTick?: number;
 };
 
 export default function Media(props: Props) {
@@ -72,7 +74,7 @@ function id(t: Track) {
 
 /* ---------------- YouTube ---------------- */
 
-function YouTube({ track, playing, onEnded, onError, onPlayingChange }: Props) {
+function YouTube({ track, playing, onEnded, onError, onPlayingChange, resumeTick }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const player = useRef<any>(null);
   const cb = useRef({ onEnded, onError, onPlayingChange });
@@ -115,7 +117,7 @@ function YouTube({ track, playing, onEnded, onError, onPlayingChange }: Props) {
     const state = p.getPlayerState();
     if (playing && state !== 1 && state !== 3) p.playVideo();
     if (!playing && state === 1) p.pauseVideo();
-  }, [playing]);
+  }, [playing, resumeTick]);
 
   useEffect(
     () => () => {
@@ -130,7 +132,7 @@ function YouTube({ track, playing, onEnded, onError, onPlayingChange }: Props) {
 
 /* ---------------- SoundCloud ---------------- */
 
-function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props) {
+function SoundCloud({ track, playing, onEnded, onError, onPlayingChange, resumeTick }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const widget = useRef<any>(null);
   const playingRef = useRef(playing);
@@ -197,7 +199,7 @@ function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props
     if (!w) return;
     if (playing) w.play();
     else w.pause();
-  }, [playing]);
+  }, [playing, resumeTick]);
 
   if (!src) return <div className="media-frame" />;
   return <iframe key={src} ref={frame} className="media-frame" src={src} allow="autoplay" title="SoundCloud" />;
@@ -205,7 +207,7 @@ function SoundCloud({ track, playing, onEnded, onError, onPlayingChange }: Props
 
 /* ---------------- Vimeo ---------------- */
 
-function Vimeo({ track, playing, onEnded, onPlayingChange }: Props) {
+function Vimeo({ track, playing, onEnded, onPlayingChange, resumeTick }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const cb = useRef({ onEnded, onPlayingChange });
   cb.current = { onEnded, onPlayingChange };
@@ -238,7 +240,7 @@ function Vimeo({ track, playing, onEnded, onPlayingChange }: Props) {
       JSON.stringify({ method: playing ? "play" : "pause" }),
       "https://player.vimeo.com"
     );
-  }, [playing]);
+  }, [playing, resumeTick]);
 
   return (
     <iframe
@@ -254,7 +256,7 @@ function Vimeo({ track, playing, onEnded, onPlayingChange }: Props) {
 
 /* ---------------- Files & fallbacks ---------------- */
 
-function AudioFile({ track, playing, onEnded, onError, onPlayingChange }: Props) {
+function AudioFile({ track, playing, onEnded, onError, onPlayingChange, resumeTick }: Props) {
   const ref = useRef<HTMLAudioElement>(null);
   const src = track.eId.slice(4).replace(/^http:/, "https:");
   useEffect(() => {
@@ -262,7 +264,7 @@ function AudioFile({ track, playing, onEnded, onError, onPlayingChange }: Props)
     if (!a) return;
     if (playing) a.play().catch(() => onPlayingChange(false));
     else a.pause();
-  }, [playing, src, onPlayingChange]);
+  }, [playing, src, onPlayingChange, resumeTick]);
   return (
     <div className="media-frame media-audio">
       <audio

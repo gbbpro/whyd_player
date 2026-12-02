@@ -41,6 +41,29 @@ export default function PlayerBar() {
 
   useEffect(() => setError(false), [current?.id]);
 
+  // Phones pause embedded players when the app goes to the background (YouTube
+  // only allows background play in its own app for Premium members). Ignore
+  // those forced pauses, then pick the music back up when the app is in front again.
+  const [resumeTick, setResumeTick] = useState(0);
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") setResumeTick((t) => t + 1);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+    };
+  }, []);
+  const onPlayingChange = useCallback(
+    (p: boolean) => {
+      if (!p && document.visibilityState === "hidden") return; // forced pause, not the user
+      setPlaying(p);
+    },
+    [setPlaying]
+  );
+
   // Unavailable track (deleted video, embedding disabled…): note it and move on.
   const onError = useCallback(() => {
     setError(true);
@@ -78,7 +101,8 @@ export default function PlayerBar() {
           playing={playing}
           onEnded={next}
           onError={onError}
-          onPlayingChange={setPlaying}
+          onPlayingChange={onPlayingChange}
+          resumeTick={resumeTick}
         />
         {error && <div className="media-error">Unavailable — skipping…</div>}
       </div>
